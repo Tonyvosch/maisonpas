@@ -99,7 +99,7 @@ const PRODUCTEN = [
 </header>
 
 <section class="view on" id="v-home">
-  <div class="hero"><small>Collectie</small><h1 id="heroTitle"></h1><p id="heroSub"></p></div>
+  <div class="hero"><small>Collectie</small><h1 id="heroTitle"></h1><p id="heroSub"></p><div id="orderBanner"></div></div>
   <div class="grid" id="grid"></div>
 </section>
 
@@ -157,12 +157,14 @@ function go(v, push=true){
   $("v-"+v).classList.add("on"); window.scrollTo(0,0);
   if(push && navStack[navStack.length-1]!==v) navStack.push(v);
   if(tg){ v==="home" ? tg.BackButton.hide() : tg.BackButton.show(); }
-  ({home:renderHome, product:renderProduct, cart:renderCart, checkout:renderCheckout, done:()=>setCTA()})[v]();
+  ({home:renderHome, product:renderProduct, cart:renderCart, checkout:renderCheckout, done:()=>setCTA("Terug naar winkel", ()=>{ navStack=["home"]; go("home", false); })})[v]();
 }
 function back(){ if(navStack.length>1){ navStack.pop(); go(navStack[navStack.length-1], false);} }
 if(tg) tg.BackButton.onClick(back);
 
 function renderHome(){
+  const o = getOrder();
+  $("orderBanner").innerHTML = o ? `<button class="ghost" style="margin-top:20px" onclick="showOrder(getOrder())">Openstaande bestelling ${o.nr} · betaalgegevens</button>` : "";
   $("grid").innerHTML = PRODUCTEN.map(p=>`<div class="item" onclick="openP('${p.id}')"><div class="img">${pic(p)}</div><h3>${p.naam}</h3><div class="price">${eur(p.prijs)}</div></div>`).join("");
   setCTA(cart.length ? "Bekijk mand · "+eur(totals().tot) : null, ()=>go("cart"));
 }
@@ -204,21 +206,34 @@ async function placeOrder(){
   const usdc = (Math.ceil(t.tot*rate*100)/100 + id/10000).toFixed(4);
   const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
   const tekst = `🛍 NIEUWE BESTELLING ${nr}\n\n` + cart.map(i=>`• ${i.aantal}× ${i.naam} (maat ${i.maat}) – ${eur(i.prijs*i.aantal)}`).join("\n") +
-    `\n\nVerzending: ${t.ship?eur(t.ship):"gratis"}\nTOTAAL: ${eur(t.tot)} = ${usdc} ${SHOP.munt}\n\n${f.naam}\n${f.straat}\n${f.pc} ${f.plaats}\n${f.email}` + (u&&u.username?`\nTelegram: @${u.username}`:"");
+    `\n\nVerzending: ${t.ship?eur(t.ship):"gratis"}\nTOTAAL: ${eur(t.tot)} = ${usdc} ${SHOP.munt}\n\n${f.naam}\n${f.straat}\n${f.pc} ${f.plaats}\n${f.email}` + (u&&u.username?`\nTelegram: @${u.username}`:"") + `\n\nBETALEN: ${usdc} ${SHOP.munt} via ${SHOP.netwerk}\nAdres: ${SHOP.wallet}`;
 
+  const order = {nr, tekst, usdc, tot: t.tot, ts: Date.now()};
+  saveOrder(order);
+  cart = []; save(); badge(); haptic("heavy"); showOrder(order);
+}
+function saveOrder(o){
+  const s = JSON.stringify(o);
+  try { localStorage.setItem("lastOrder", s); } catch(e) {}
+  try { tg && tg.CloudStorage && tg.CloudStorage.setItem("lastOrder", s); } catch(e) {}
+}
+function getOrder(){
+  try { const o = JSON.parse(localStorage.getItem("lastOrder") || "null"); return o && Date.now() - o.ts < 48*3600*1000 ? o : null; } catch(e) { return null; }
+}
+function showOrder(o){
+  if (!o) return;
+  window._orderText = o.tekst;
   let qrSvg = "";
   try { const q = qrcode(0,"M"); q.addData(SHOP.wallet); q.make(); qrSvg = q.createSvgTag({cellSize:4, margin:0, scalable:true}); } catch(e){}
-
-  window._orderText = tekst;
-  $("doneBox").innerHTML = `<div style="text-align:center"><small style="color:var(--gold);letter-spacing:.3em;font-size:10px">BIJNA KLAAR</small>
-    <h2 style="font-size:32px;margin:8px 0">Bestelling ${nr}</h2><p class="desc" style="margin:0">Stap 1: stuur je bestelling door. Stap 2: betaal het exacte bedrag in ${SHOP.munt}.</p></div>
-    <button class="ghost" style="background:var(--gold);color:#0B0B0C" onclick="sendOrder()">1 · Stuur bestelling</button>
+  $("doneBox").innerHTML = `<div style="text-align:center"><small style="color:var(--gold);letter-spacing:.3em;font-size:10px">BESTELLING ${o.nr}</small>
+    <h2 style="font-size:32px;margin:8px 0">Betaal ${o.usdc} ${SHOP.munt}</h2><p class="desc" style="margin:0">Betaal het exacte bedrag (${eur(o.tot)}) en stuur daarna je bestelling door.</p></div>
     ${qrSvg?`<div class="qrbox">${qrSvg}</div><p class="note" style="margin-top:0">Scan met je wallet</p>`:""}
-    <div class="bank" style="margin-top:16px"><span>Exact bedrag</span><br><b>${usdc} ${SHOP.munt}</b> <span>(${eur(t.tot)})</span><br><span>Netwerk</span><br><b>${SHOP.netwerk}</b><br><span>Adres</span><br><b style="word-break:break-all;font-size:13px">${SHOP.wallet}</b></div>
-    <button class="ghost" onclick="copy('${usdc}')">Kopieer bedrag</button>
+    <div class="bank" style="margin-top:16px"><span>Exact bedrag</span><br><b>${o.usdc} ${SHOP.munt}</b><br><span>Netwerk</span><br><b>${SHOP.netwerk}</b><br><span>Adres</span><br><b style="word-break:break-all;font-size:13px">${SHOP.wallet}</b></div>
+    <button class="ghost" onclick="copy('${o.usdc}')">Kopieer bedrag</button>
     <button class="ghost" onclick="copy('${SHOP.wallet}')">Kopieer adres</button>
-    <p class="note">Stuur alleen ${SHOP.munt} via ${SHOP.netwerk}. Een andere munt of een ander netwerk kan verloren gaan. We versturen zodra de betaling binnen is. Niet betaald binnen 48 uur? Dan vervalt de bestelling.</p>`;
-  cart = []; save(); badge(); haptic("heavy"); navStack=["home"]; go("done");
+    <button class="ghost" style="background:var(--gold);color:#0B0B0C;margin-top:22px" onclick="sendOrder()">Stuur bestelling naar de winkel</button>
+    <p class="note">De betaalgegevens staan ook in het bericht, dus je raakt ze niet kwijt. Open je de winkel opnieuw, dan staat deze bestelling 48 uur onder "Openstaande bestelling". Stuur alleen ${SHOP.munt} via ${SHOP.netwerk}. We versturen zodra de betaling binnen is.</p>`;
+  navStack = ["home","done"]; go("done", false);
 }
 function sendOrder(){
   copy(window._orderText, true);
@@ -232,6 +247,16 @@ function copy(txt, silent){
 
 $("logo").textContent = SHOP.naam; $("heroTitle").textContent = SHOP.naam; $("heroSub").textContent = SHOP.slogan;
 document.title = SHOP.naam; badge(); renderHome();
+const recent = o => o && Date.now() - o.ts < 30*60*1000;
+const lo = getOrder();
+if (recent(lo)) showOrder(lo);
+else if (!lo && tg && tg.CloudStorage) {
+  try { tg.CloudStorage.getItem("lastOrder", (err, v) => {
+    if (err || !v) return;
+    try { localStorage.setItem("lastOrder", v); } catch(e) {}
+    renderHome(); const o = getOrder(); if (recent(o)) showOrder(o);
+  }); } catch(e) {}
+}
 </script>
 </body>
 </html>
