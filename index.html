@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Winkel</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0B0C;--card:#141416;--line:#26262a;--txt:#F5F2EC;--mute:#9a968f;--gold:#C9A96E}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;font-weight:300;min-height:100vh;padding-bottom:110px}
+h1,h2,h3,.serif{font-family:"Cormorant Garamond",serif;font-weight:500;letter-spacing:.01em}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+header{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:16px 20px;background:rgba(11,11,12,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.logo{font-family:"Cormorant Garamond",serif;font-size:22px;letter-spacing:.3em;text-transform:uppercase}
+.cartbtn{position:relative;font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--mute)}
+.badge{position:absolute;top:-8px;right:-14px;background:var(--gold);color:#0B0B0C;font-size:10px;font-weight:600;border-radius:10px;padding:1px 6px}
+.view{display:none;animation:fade .3s ease}.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.hero{padding:44px 20px 30px;text-align:center;border-bottom:1px solid var(--line)}
+.hero small{color:var(--gold);letter-spacing:.35em;font-size:10px;text-transform:uppercase}
+.hero h1{font-size:40px;line-height:1.1;margin:12px 0 10px}
+.hero p{color:var(--mute);font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}
+.item{background:var(--bg);padding:14px 14px 18px}
+.img{aspect-ratio:1;background:var(--card);display:flex;align-items:center;justify-content:center;margin-bottom:12px;overflow:hidden}
+.img img{width:100%;height:100%;object-fit:cover}.img svg{width:78%}
+.item h3{font-size:18px;line-height:1.2}
+.price{color:var(--gold);font-size:13px;margin-top:4px;letter-spacing:.05em}
+.pad{padding:20px}
+.big .img{aspect-ratio:1.1;margin:0}
+.big h2{font-size:32px;margin-top:20px}
+.desc{color:var(--mute);font-size:14px;line-height:1.6;margin:12px 0 22px}
+.lbl{font-size:10px;letter-spacing:.25em;text-transform:uppercase;color:var(--mute);margin-bottom:10px}
+.sizes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:22px}
+.sizes button{border:1px solid var(--line);padding:11px 0;font-size:13px}
+.sizes button.sel{border-color:var(--gold);color:var(--gold)}
+.sizes button:disabled{opacity:.25;text-decoration:line-through}
+.cta{position:fixed;left:0;right:0;bottom:0;padding:14px 20px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.cta button{width:100%;padding:17px;background:var(--gold);color:#0B0B0C;font-size:12px;font-weight:600;letter-spacing:.25em;text-transform:uppercase}
+.cta button:disabled{opacity:.35}
+.row{display:flex;gap:14px;padding:16px 0;border-bottom:1px solid var(--line);align-items:center}
+.row .img{width:72px;height:72px;margin:0;flex:none}
+.row .info{flex:1}.row h3{font-size:17px}.row small{color:var(--mute);font-size:12px}
+.qty{display:flex;align-items:center;gap:12px;font-size:14px}
+.qty button{width:28px;height:28px;border:1px solid var(--line)}
+.sum{display:flex;justify-content:space-between;padding:8px 0;font-size:14px;color:var(--mute)}
+.sum.tot{color:var(--txt);font-size:16px;border-top:1px solid var(--line);margin-top:8px;padding-top:14px}
+input,select{width:100%;background:var(--card);border:1px solid var(--line);color:var(--txt);padding:14px;font:inherit;font-size:15px;margin-bottom:10px;border-radius:0;-webkit-appearance:none}
+input:focus,select:focus{outline:none;border-color:var(--gold)}
+.two{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+.empty{text-align:center;color:var(--mute);padding:70px 20px;font-size:14px}
+.qrbox{background:#F5F2EC;padding:14px;width:220px;margin:18px auto}
+.qrbox svg{width:100%;height:auto;display:block}
+.bank{background:var(--card);border:1px solid var(--line);padding:16px;font-size:14px;line-height:1.9}
+.bank b{font-weight:500;color:var(--txt)}.bank span{color:var(--mute)}
+.ghost{width:100%;border:1px solid var(--gold);color:var(--gold);padding:15px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;margin-top:12px}
+.note{color:var(--mute);font-size:12px;line-height:1.6;text-align:center;margin-top:14px}
+.back{font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--mute);padding:16px 20px 0;display:block}
+</style>
+</head>
+<body>
+
+<!-- ===================== INSTELLINGEN: PAS DIT AAN ===================== -->
+<script>
+const SHOP = {
+  naam: "Maison Pas",
+  slogan: "Goed gemaakt, rustig ontworpen.",
+  telegramGebruiker: "tonyvmaas",          // hier komen bestellingen binnen
+  wallet: "0x46627528b7a9e5da74017bc6f2ced67de75fdb01", // USDC-ontvangstadres
+  netwerk: "Ethereum (ERC-20)",
+  munt: "USDC",
+  eurNaarUsdReserve: 1.08,                 // gebruikt als de live koers niet laadt
+  verzendkosten: 5.95,
+  gratisVerzendingVanaf: 100
+};
+
+const MATEN = [38,39,40,41,42,43,44,45];
+// Vervang deze voorbeelden door je eigen modellen. "foto": pad naar je eigen foto, bijv. "fotos/model1.jpg"
+const PRODUCTEN = [
+  { id:"p1", naam:"Riviera Sneaker", prijs:90, kleur:"#E9E4DA", foto:"",
+    beschrijving:"Lage sneaker van volnerf kalfsleer met een rubberen zool.", maten:MATEN, uitverkocht:[] },
+  { id:"p2", naam:"Milano Loafer", prijs:90, kleur:"#3B2A20", foto:"",
+    beschrijving:"Klassieke loafer van suède met een leren zool.", maten:MATEN, uitverkocht:[] },
+  { id:"p3", naam:"Nord Enkellaars", prijs:90, kleur:"#1d1d1f", foto:"",
+    beschrijving:"Chelsea boot van ingevet leer met elastische zijpanelen.", maten:MATEN, uitverkocht:[] },
+  { id:"p4", naam:"Côte Espadrille", prijs:90, kleur:"#C9A96E", foto:"",
+    beschrijving:"Zomerse espadrille van linnen met een jute zool.", maten:MATEN, uitverkocht:[] }
+];
+</script>
+<!-- ===================================================================== -->
+
+<header>
+  <div class="logo" id="logo"></div>
+  <button class="cartbtn" onclick="go('cart')">Mand<span class="badge" id="badge" hidden>0</span></button>
+</header>
+
+<section class="view on" id="v-home">
+  <div class="hero"><small>Collectie</small><h1 id="heroTitle"></h1><p id="heroSub"></p></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section class="view" id="v-product"></section>
+
+<section class="view" id="v-cart">
+  <div class="pad"><h2 style="font-size:30px">Winkelmand</h2><div id="cartList"></div></div>
+</section>
+
+<section class="view" id="v-checkout">
+  <div class="pad">
+    <h2 style="font-size:30px;margin-bottom:20px">Gegevens</h2>
+    <input id="f-naam" placeholder="Volledige naam" autocomplete="name">
+    <input id="f-straat" placeholder="Straat en huisnummer" autocomplete="street-address">
+    <div class="two"><input id="f-pc" placeholder="Postcode" autocomplete="postal-code"><input id="f-plaats" placeholder="Plaats" autocomplete="address-level2"></div>
+    <input id="f-email" type="email" placeholder="E-mail (voor track & trace)" autocomplete="email">
+    <div id="coSum" style="margin-top:14px"></div>
+  </div>
+</section>
+
+<section class="view" id="v-done"><div class="pad" id="doneBox"></div></section>
+
+<div class="cta" id="cta" hidden><button id="ctaBtn"></button></div>
+
+<script>
+const tg = window.Telegram ? Telegram.WebApp : null;
+if (tg) { tg.ready(); tg.expand(); try{tg.setHeaderColor('#0B0B0C');tg.setBackgroundColor('#0B0B0C');}catch(e){} }
+
+const eur = n => "€ " + n.toFixed(2).replace(".", ",");
+const $ = id => document.getElementById(id);
+let cart = [], current = null, size = null, navStack = ["home"];
+try { cart = JSON.parse(localStorage.getItem("cart") || "[]"); } catch(e) {}
+const save = () => { try { localStorage.setItem("cart", JSON.stringify(cart)); } catch(e) {} };
+const haptic = t => { try { tg && tg.HapticFeedback.impactOccurred(t || "light"); } catch(e) {} };
+
+function shoeSVG(c){
+  return `<svg viewBox="0 0 200 110"><path d="M12 78 C14 52 30 40 52 38 L78 36 C92 22 108 18 120 30 C134 44 150 52 176 58 C190 62 192 74 188 82 L16 86 Z" fill="${c}" stroke="#C9A96E" stroke-width="1.2"/><path d="M10 86 L190 82 L190 92 L12 96 Z" fill="#0B0B0C" stroke="#C9A96E" stroke-width="1.2"/><path d="M86 40 L112 56 M94 36 L118 52 M102 32 L124 48" stroke="#C9A96E" stroke-width="1"/></svg>`;
+}
+const pic = p => p.foto ? `<img src="${p.foto}" alt="${p.naam}" loading="lazy">` : shoeSVG(p.kleur);
+
+function totals(){
+  const sub = cart.reduce((s,i)=>s+i.prijs*i.aantal,0);
+  const ship = !cart.length ? 0 : (SHOP.gratisVerzendingVanaf && sub >= SHOP.gratisVerzendingVanaf ? 0 : SHOP.verzendkosten);
+  return {sub, ship, tot: sub+ship};
+}
+function badge(){ const n = cart.reduce((s,i)=>s+i.aantal,0); $("badge").textContent=n; $("badge").hidden=!n; }
+
+function setCTA(text, fn, disabled){
+  if(!text){ $("cta").hidden = true; return; }
+  $("cta").hidden = false; $("ctaBtn").textContent = text; $("ctaBtn").disabled = !!disabled; $("ctaBtn").onclick = fn;
+}
+
+function go(v, push=true){
+  document.querySelectorAll(".view").forEach(x=>x.classList.remove("on"));
+  $("v-"+v).classList.add("on"); window.scrollTo(0,0);
+  if(push && navStack[navStack.length-1]!==v) navStack.push(v);
+  if(tg){ v==="home" ? tg.BackButton.hide() : tg.BackButton.show(); }
+  ({home:renderHome, product:renderProduct, cart:renderCart, checkout:renderCheckout, done:()=>setCTA()})[v]();
+}
+function back(){ if(navStack.length>1){ navStack.pop(); go(navStack[navStack.length-1], false);} }
+if(tg) tg.BackButton.onClick(back);
+
+function renderHome(){
+  $("grid").innerHTML = PRODUCTEN.map(p=>`<div class="item" onclick="openP('${p.id}')"><div class="img">${pic(p)}</div><h3>${p.naam}</h3><div class="price">${eur(p.prijs)}</div></div>`).join("");
+  setCTA(cart.length ? "Bekijk mand · "+eur(totals().tot) : null, ()=>go("cart"));
+}
+function openP(id){ current = PRODUCTEN.find(p=>p.id===id); size=null; go("product"); }
+function renderProduct(){
+  const p = current;
+  $("v-product").innerHTML = `<div class="big"><div class="img">${pic(p)}</div></div><div class="pad">
+    <h2>${p.naam}</h2><div class="price" style="font-size:16px">${eur(p.prijs)}</div><p class="desc">${p.beschrijving}</p>
+    <div class="lbl">Maat (EU)</div><div class="sizes">${p.maten.map(m=>`<button ${p.uitverkocht.includes(m)?"disabled":""} onclick="pickSize(${m},this)">${m}</button>`).join("")}</div></div>`;
+  setCTA("Kies een maat", addToCart, true);
+}
+function pickSize(m, el){ size=m; document.querySelectorAll(".sizes button").forEach(b=>b.classList.remove("sel")); el.classList.add("sel"); haptic(); setCTA("In winkelmand · maat "+m, addToCart); }
+function addToCart(){
+  const key = current.id+"-"+size, ex = cart.find(i=>i.key===key);
+  ex ? ex.aantal++ : cart.push({key, id:current.id, naam:current.naam, prijs:current.prijs, maat:size, aantal:1});
+  save(); badge(); haptic("medium"); go("cart");
+}
+function qty(key, d){ const i=cart.find(x=>x.key===key); i.aantal+=d; if(i.aantal<1) cart=cart.filter(x=>x.key!==key); save(); badge(); renderCart(); }
+function sumHTML(){ const t=totals(); return `<div class="sum"><span>Subtotaal</span><span>${eur(t.sub)}</span></div><div class="sum"><span>Verzending</span><span>${t.ship?eur(t.ship):"Gratis"}</span></div><div class="sum tot"><span>Totaal</span><span>${eur(t.tot)}</span></div>`; }
+function renderCart(){
+  if(!cart.length){ $("cartList").innerHTML=`<div class="empty">Je winkelmand is leeg.</div>`; setCTA("Verder winkelen", ()=>go("home")); return; }
+  $("cartList").innerHTML = cart.map(i=>{ const p=PRODUCTEN.find(x=>x.id===i.id); return `<div class="row"><div class="img">${pic(p)}</div><div class="info"><h3>${i.naam}</h3><small>Maat ${i.maat} · ${eur(i.prijs)}</small></div><div class="qty"><button onclick="qty('${i.key}',-1)">−</button>${i.aantal}<button onclick="qty('${i.key}',1)">+</button></div></div>`; }).join("") + `<div style="margin-top:14px">${sumHTML()}</div>`;
+  setCTA("Afrekenen", ()=>go("checkout"));
+}
+function renderCheckout(){
+  $("coSum").innerHTML = sumHTML();
+  try { const u = tg && tg.initDataUnsafe.user; if(u && !$("f-naam").value) $("f-naam").value = [u.first_name,u.last_name].filter(Boolean).join(" "); } catch(e){}
+  setCTA("Bestelling plaatsen", placeOrder);
+}
+
+async function placeOrder(){
+  const f = {naam:$("f-naam").value.trim(), straat:$("f-straat").value.trim(), pc:$("f-pc").value.trim().toUpperCase(), plaats:$("f-plaats").value.trim(), email:$("f-email").value.trim()};
+  if(!f.naam||!f.straat||!f.pc||!f.plaats){ try{tg&&tg.HapticFeedback.notificationOccurred("error");}catch(e){} alert("Vul naam en adres volledig in."); return; }
+  setCTA("Even geduld…", ()=>{}, true);
+  let rate = SHOP.eurNaarUsdReserve;
+  try { const r = await fetch("https://api.frankfurter.app/latest?from=EUR&to=USD"); const j = await r.json(); if(j.rates && j.rates.USD) rate = j.rates.USD; } catch(e){}
+  const t = totals(), id = Math.floor(Math.random()*90)+10, nr = "MP" + Date.now().toString().slice(-5) + id;
+  // laatste 2 decimalen = herkenningscode, zodat je ziet welke betaling bij welke bestelling hoort
+  const usdc = (Math.ceil(t.tot*rate*100)/100 + id/10000).toFixed(4);
+  const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+  const tekst = `🛍 NIEUWE BESTELLING ${nr}\n\n` + cart.map(i=>`• ${i.aantal}× ${i.naam} (maat ${i.maat}) – ${eur(i.prijs*i.aantal)}`).join("\n") +
+    `\n\nVerzending: ${t.ship?eur(t.ship):"gratis"}\nTOTAAL: ${eur(t.tot)} = ${usdc} ${SHOP.munt}\n\n${f.naam}\n${f.straat}\n${f.pc} ${f.plaats}\n${f.email}` + (u&&u.username?`\nTelegram: @${u.username}`:"");
+
+  let qrSvg = "";
+  try { const q = qrcode(0,"M"); q.addData(SHOP.wallet); q.make(); qrSvg = q.createSvgTag({cellSize:4, margin:0, scalable:true}); } catch(e){}
+
+  window._orderText = tekst;
+  $("doneBox").innerHTML = `<div style="text-align:center"><small style="color:var(--gold);letter-spacing:.3em;font-size:10px">BIJNA KLAAR</small>
+    <h2 style="font-size:32px;margin:8px 0">Bestelling ${nr}</h2><p class="desc" style="margin:0">Stap 1: stuur je bestelling door. Stap 2: betaal het exacte bedrag in ${SHOP.munt}.</p></div>
+    <button class="ghost" style="background:var(--gold);color:#0B0B0C" onclick="sendOrder()">1 · Stuur bestelling</button>
+    ${qrSvg?`<div class="qrbox">${qrSvg}</div><p class="note" style="margin-top:0">Scan met je wallet</p>`:""}
+    <div class="bank" style="margin-top:16px"><span>Exact bedrag</span><br><b>${usdc} ${SHOP.munt}</b> <span>(${eur(t.tot)})</span><br><span>Netwerk</span><br><b>${SHOP.netwerk}</b><br><span>Adres</span><br><b style="word-break:break-all;font-size:13px">${SHOP.wallet}</b></div>
+    <button class="ghost" onclick="copy('${usdc}')">Kopieer bedrag</button>
+    <button class="ghost" onclick="copy('${SHOP.wallet}')">Kopieer adres</button>
+    <p class="note">Stuur alleen ${SHOP.munt} via ${SHOP.netwerk}. Een andere munt of een ander netwerk kan verloren gaan. We versturen zodra de betaling binnen is. Niet betaald binnen 48 uur? Dan vervalt de bestelling.</p>`;
+  cart = []; save(); badge(); haptic("heavy"); navStack=["home"]; go("done");
+}
+function sendOrder(){
+  copy(window._orderText, true);
+  const url = "https://t.me/" + SHOP.telegramGebruiker + "?text=" + encodeURIComponent(window._orderText);
+  if(tg && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank");
+}
+function copy(txt, silent){
+  const done = () => { if(!silent){ haptic(); try{ tg ? tg.showAlert("Gekopieerd") : alert("Gekopieerd"); }catch(e){} } };
+  if(navigator.clipboard) navigator.clipboard.writeText(txt).then(done).catch(()=>{});
+}
+
+$("logo").textContent = SHOP.naam; $("heroTitle").textContent = SHOP.naam; $("heroSub").textContent = SHOP.slogan;
+document.title = SHOP.naam; badge(); renderHome();
+</script>
+</body>
+</html>
